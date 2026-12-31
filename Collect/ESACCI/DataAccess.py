@@ -1,82 +1,134 @@
 # -*- coding: utf-8 -*-
+"""Download and clip annual ESA CCI land-cover maps from the CDS."""
 
-# General modules
-import shutil
 import os
-import urllib
-import ftplib
+import re
+import tempfile
+
 import pandas as pd
- 
-# Water Accounting modules
-import watertools.General.data_conversions as DC
+from osgeo import gdal
+
 import watertools.General.raster_conversions as RC
 
-def DownloadData(Dir, Startdate, Enddate, latlim, lonlim, Waitbar):
-    
-    """
-    Keyword arguments:
-    Dir -- 'C:/file/to/path/'
-    Startdate -- 'yyyy-mm-dd'
-    Enddate -- 'yyyy-mm-dd'
-    latlim -- [ymin, ymax]
-    lonlim -- [xmin, xmax]
-    """
-    # Check start and end date and otherwise set the date to max
-    if not Startdate:
-        Startdate = pd.Timestamp('2001-01-01')
-    if not Enddate:
-        Enddate = pd.Timestamp('Now')
 
-    # Make an array of the days of which the GPP is taken
-    Dates = pd.date_range(Startdate, Enddate, freq = 'AS')
-    
-    for Date in Dates:
-        
-        year = Date.year
-        
-        # Define the output name
-        output_filename = os.path.join(Dir, "ESACCI", 'LU_ESACCI_%d.tif' %year)
-        
+def DownloadData(Dir, Startdate, Enddate, latlim, lonlim, Waitbar,
+                 NcFolder=None):
+    """
+    Download annual ESA CCI land-cover rasters and clip them to the requested area.
+
+    Startdate and Enddate select inclusive calendar years. Empty dates default to
+    the full available period (1992 through the latest published year).
+    NcFolder optionally points to a directory containing annual NetCDF files;
+    their filenames must include the corresponding four-digit year. In local
+    mode, only files found in the selected year range are processed.
+    """
+
+    DATASET = "satellite-land-cover"
+    LAND_COVER_VARIABLE = "lccs_class"
+    LATEST_YEAR = 2025
+
+    start = pd.Timestamp(Startdate) if Startdate else pd.Timestamp("1992-01-01")
+    end = pd.Timestamp(Enddate) if Enddate else pd.Timestamp("%d-12-31" % LATEST_YEAR)
+    if start > end:
+        raise ValueError("Startdate must be earlier than or equal to Enddate.")
+
+    if (len(latlim) != 2 or len(lonlim) != 2 or
+            latlim[0] < -90 or latlim[1] > 90 or latlim[0] >= latlim[1] or
+            lonlim[0] < -180 or lonlim[1] > 180 or lonlim[0] >= lonlim[1]):
+        raise ValueError("latlim and lonlim must be ordered bounds within [-90, 90] and [-180, 180].")
+
+    years = range(start.year, end.year + 1)
+    os.makedirs(Dir, exist_ok=True)
+    local_files = {}
+    if NcFolder is not None:
+        if not os.path.isdir(NcFolder):
+            raise FileNotFoundError("NetCDF input folder does not exist: %s" % NcFolder)
+        for filename in os.listdir(NcFolder):
+            path = os.path.join(NcFolder, filename)
+            if not os.path.isfile(path) or os.path.splitext(filename)[1].lower() not in (".nc", ".nc4"):
+                continue
+            matches = re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", filename)
+            file_years = set(matches)
+            if len(file_years) > 1:
+                raise ValueError(
+                    "Could not determine a unique year from local NetCDF filename: %s"
+                    % filename
+                )
+            if file_years:
+                year = int(file_years.pop())
+                if year in local_files:
+                    raise ValueError(
+                        "More than one local NetCDF file contains year %d." % year
+                    )
+                local_files[year] = path
+        years = [year for year in years if year in local_files]
+        if not years:
+            raise FileNotFoundError(
+                "No local NetCDF files for the requested date range were found in %s."
+                % NcFolder
+            )
+
+    if Waitbar == 1:
+        import watertools.Functions.Random.WaitbarConsole as WaitbarConsole
+        total_amount = len(years)
+        amount = 0
+        WaitbarConsole.printWaitBar(amount, total_amount, prefix='Progress:',
+                                    suffix='Complete', length=50)
+
+    client = None
+    gdal.UseExceptions()
+
+    for year in years:
+        output_filename = os.path.join(Dir, "LU_ESACCI_%d.tif" % year)
         if not os.path.exists(output_filename):
-        
-            # Set the url of the server
-            ftp = ftplib.FTP('geo10.elie.ucl.ac.be')
-            ftp.login()
-            ftp.cwd('/CCI/LandCover/')
-            
-            
-            # Create a Trash folder
-            Dir_trash = os.path.join(Dir, "ESACCI", "Trash")
-            if not os.path.exists(Dir_trash):
-                os.makedirs(Dir_trash)
-            
-            # Define location of download
-            filename_out = os.path.join(Dir_trash, "ESACCI-LC-L4-LCCS-Map-300m-P1Y-%d-v2.0.7.zip" %year)
-    
-            # Download data
-            with open(filename_out, 'wb') as local_file:
-                ftp.retrbinary('RETR ' + os.path.basename('/CCI/LandCover/ESACCI-LC-L4-LCCS-Map-300m-P1Y-%d-v2.0.7.zip' %year), local_file.write)
-    
-            ftp.quit()
-            
-            # Extract data
-            DC.Extract_Data(filename_out, Dir_trash)
-            
-            # Define input of the world tiff file
-            filename_world = os.path.join(Dir_trash, "product", "ESACCI-LC-L4-LCCS-Map-300m-P1Y-%d-v2.0.7.tif" %year)
-            
-            try:
-                # Clip data to user extend
-                data, Geo_out, Proj_out = RC.clip_data(filename_world, latlim, lonlim)
-           
-                # Save data of clipped array
-                DC.Save_as_tiff(output_filename, data, Geo_out, 4326)
-                
-            except:
-                
-                RC.Clip_Dataset_GDAL(filename_world, output_filename, latlim, lonlim)
-            
-    # Remove trash folder
-    shutil.rmtree(Dir_trash)
+            local_netcdf = local_files.get(year) if NcFolder is not None else None
+
+            with tempfile.TemporaryDirectory(prefix="ESACCI_", dir=Dir) as temp_dir:
+                world_tiff = os.path.join(temp_dir, "LU_ESACCI_%d_world.tif" % year)
+                clipped_tiff = os.path.join(temp_dir, "LU_ESACCI_%d_clipped.tif" % year)
+                if local_netcdf is None:
+                    if client is None:
+                        try:
+                            import cdsapi
+                        except ImportError as exc:
+                            raise ImportError(
+                                "Downloading ESA CCI data requires cdsapi>=0.7.7 and "
+                                "a configured CDS API token (~/.cdsapirc)."
+                            ) from exc
+                        client = cdsapi.Client()
+
+                    request = {
+                        "variable": ["all"],
+                        "year": [str(year)],
+                        "version": "v2_1_1",
+                        "area": [90, -180, -90, 180],
+                    }
+                    local_netcdf = os.path.join(temp_dir, "LU_ESACCI_%d.nc" % year)
+                    client.retrieve(DATASET, request, local_netcdf)
+
+                subdataset = 'NETCDF:"%s":%s' % (local_netcdf, LAND_COVER_VARIABLE)
+                netcdf_raster = gdal.Open(subdataset)
+                if netcdf_raster is None:
+                    raise RuntimeError(
+                        "The downloaded NetCDF does not contain the expected "
+                        "raster variable '%s'." % LAND_COVER_VARIABLE
+                    )
+
+                world_raster = gdal.Translate(
+                    world_tiff, netcdf_raster, format="GTiff",
+                    creationOptions=["COMPRESS=LZW", "TILED=YES"]
+                )
+                netcdf_raster = None
+                if world_raster is None:
+                    raise RuntimeError("Could not convert the ESA CCI NetCDF to GeoTIFF.")
+                world_raster = None
+
+                RC.Clip_Dataset_GDAL(world_tiff, clipped_tiff, latlim, lonlim)
+                os.replace(clipped_tiff, output_filename)
+
+        if Waitbar == 1:
+            amount += 1
+            WaitbarConsole.printWaitBar(amount, total_amount, prefix='Progress:',
+                                        suffix='Complete', length=50)
 
     return()
