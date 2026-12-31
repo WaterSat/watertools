@@ -155,7 +155,7 @@ def Tiles_to_download(lonlim, latlim):
             else:
                 string_lat = "%sN" %lat_step
 
-            Name_to_download = "occurrence_%s_%sv1_3_2020.tif" %(string_long, string_lat)
+            Name_to_download = "occurrence_%s_%s_v1_5_2024.tif" %(string_long, string_lat)
             Names_to_download = np.append(Name_to_download, Names_to_download)
 
     return(Names_to_download)
@@ -185,7 +185,7 @@ def Collect_data(Names_to_download, output_folder):
            times = 0
            size = 0
            while times < 10 and size < 10000:
-               url = "http://storage.googleapis.com/global-surface-water/downloads2020/occurrence/" + Name_to_download
+               url = "https://s3.waw4-1.cloudferro.com/swift/v1/global-surface-water/download2024/Aggregated/VER1-5/occurrence/" + Name_to_download
                if sys.version_info[0] == 3:
                    code = urllib.request.urlopen(url).getcode()                   
                if sys.version_info[0] == 2:                   

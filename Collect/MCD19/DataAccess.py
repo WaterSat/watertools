@@ -196,7 +196,7 @@ def Collect_data(TilesHorizontal,TilesVertical,Date,output_folder, hdf_library):
             # Download the MODIS NDVI data
             #url = 'https://e4ftl01.cr.usgs.gov/MOTA/MCD19A3D.061/' + Date.strftime('%Y') + '.' + Date.strftime('%m') + '.' + Date.strftime('%d') + '/'
             url = 'https://ladsweb.modaps.eosdis.nasa.gov/archive/allData/61/MCD19A3D/%s/%03s/'%(int(Date.strftime('%Y')), Date.strftime('%j'))
-
+            print(url)
 		      # Reset the begin parameters for downloading
             downloaded = 0
             N=0

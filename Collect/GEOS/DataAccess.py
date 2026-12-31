@@ -289,6 +289,7 @@ def DownloadData(Dir, Var, Startdate, Enddate, latlim, lonlim, TimeStep, Period,
                     
                     # Download the data
                     print(url_GEOS)
+                    print("Attempt: %s" %N)
                     urllib.request.urlretrieve(url_GEOS, filename=pathtext)
     
                     # Reshape data
@@ -362,9 +363,9 @@ def DownloadData(Dir, Var, Startdate, Enddate, latlim, lonlim, TimeStep, Period,
                     N = N + 1
     
                     # Stop trying after 10 times
-                    if N == 10:
+                    if N == 20:
                         print('Data from ' + Date.strftime('%Y-%m-%d') + ' is not available')
-                        time.sleep(30)
+                        time.sleep(10)
                         downloaded = 1
     
         if Waitbar == 1:
