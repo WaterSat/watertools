@@ -172,6 +172,35 @@ def Convert_hdf5_to_tiff(inputname_hdf, Filename_tiff_end, Band_number, scaling_
     
     return()
 
+def Convert_ascii_to_tiff(filename_ascii, filename_tiff_end, projection = "WGS84"):
+
+    with open(filename_ascii) as f:
+        ncols = int(f.readline().split()[1])
+        nrows = int(f.readline().split()[1])
+        xllcorner = float(f.readline().split()[1])
+        yllcorner = float(f.readline().split()[1])
+        cellsize = float(f.readline().split()[1])
+        nodata = float(f.readline().split()[1])
+    
+        # rasterdata inlezen
+        array = np.loadtxt(f)
+    
+    # GDAL geotransform maken
+    geo_out = (
+        xllcorner,                      # top-left x
+        cellsize,                       # pixel width
+        0.0,                            # rotatie x
+        yllcorner + nrows * cellsize,   # top-left y
+        0.0,                            # rotatie y
+        -cellsize                       # pixel height
+    )
+
+    array[array<-900] = np.nan
+
+    Save_as_tiff(filename_tiff_end, array, geo_out, projection)    
+
+    return()
+
 def Extract_Data(input_file, output_folder):
     """
     This function extract the zip files

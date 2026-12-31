@@ -881,7 +881,8 @@ def reproject_dataset_example(dataset, dataset_example, method=1):
     except:
             g = dataset
     epsg_from = Get_epsg(g)
-
+    print(epsg_from)
+    
     #exceptions
     if epsg_from == 9001:
         epsg_from = 5070
@@ -891,6 +892,9 @@ def reproject_dataset_example(dataset, dataset_example, method=1):
         if (os.path.splitext(dataset_example)[-1] == '.tif' or os.path.splitext(dataset_example)[-1] == '.TIF'):
             gland = gdal.Open(dataset_example)
             epsg_to = Get_epsg(gland)
+            if epsg_to == 5709:
+                epsg_to = 28992
+            
         elif os.path.splitext(dataset_example)[-1] == '.nc':
             import watertools.General.data_conversions as DC
             geo_out, epsg_to, size_X, size_Y, size_Z, Time = Open_nc_info(dataset_example)
@@ -992,10 +996,10 @@ def resize_array_example(Array_in, Array_example, method=1):
 
             if sys.version_info[0] == 2:
                 import scipy.misc as misc
-                Array_out_slice= misc.imresize(np.float_(Array_in_slice), size, interp=interpolation_method, mode='F')
+                Array_out_slice= misc.imresize(np.float64(Array_in_slice), size, interp=interpolation_method, mode='F')
             if sys.version_info[0] == 3:
                 import skimage.transform as transform
-                Array_out_slice= transform.resize(np.float_(Array_in_slice), size, order=interpolation_number)
+                Array_out_slice= transform.resize(np.float64(Array_in_slice), size, order=interpolation_number)
                 
             Array_out[i,:,:] = Array_out_slice
 
@@ -1004,10 +1008,10 @@ def resize_array_example(Array_in, Array_example, method=1):
         size=tuple(Array_out_shape)
         if sys.version_info[0] == 2:
             import scipy.misc as misc
-            Array_out= misc.imresize(np.float_(Array_in), size, interp=interpolation_method, mode='F')
+            Array_out= misc.imresize(np.float64(Array_in), size, interp=interpolation_method, mode='F')
         if sys.version_info[0] == 3:
             import skimage.transform as transform
-            Array_out= transform.resize(np.float_(Array_in), size, order=interpolation_number)
+            Array_out= transform.resize(np.float64(Array_in), size, order=interpolation_number)
       
     else:
         print('only 2D or 3D dimensions are supported')
