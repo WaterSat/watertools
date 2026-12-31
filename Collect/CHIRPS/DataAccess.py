@@ -9,6 +9,7 @@ import os
 import requests
 import numpy as np
 import pandas as pd
+from osgeo import gdal
 from ftplib import FTP
 from joblib import Parallel, delayed
 
@@ -108,8 +109,8 @@ def RetrieveData(Date, args):
 
 	# create all the input name (filename) and output (outfilename, filetif, DiFileEnd) names
     if TimeCase == 'daily':
-        filename2 = 'chirps-v3.0.%s.%02s.%02s.tif' %(Date.strftime('%Y'), Date.strftime('%m'), Date.strftime('%d'))        
-        outfilename = os.path.join(output_folder,'chirps-v3.0.%s.%02s.%02s.tif' %(Date.strftime('%Y'), Date.strftime('%m'), Date.strftime('%d')))
+        filename2 = 'chirps-v3.0.rnl.%s.%02s.%02s.tif' %(Date.strftime('%Y'), Date.strftime('%m'), Date.strftime('%d'))        
+        outfilename = os.path.join(output_folder,'chirps-v3.0.rnl.%s.%02s.%02s.tif' %(Date.strftime('%Y'), Date.strftime('%m'), Date.strftime('%d')))
         DirFileEnd = os.path.join(output_folder,'P_CHIRPS.v3.0_mm-day-1_daily_%s.%02s.%02s.tif' %(Date.strftime('%Y'), Date.strftime('%m'), Date.strftime('%d')))
     elif TimeCase == 'monthly':
         filename2 = 'chirps-v3.0.%s.%02s.tif' %(Date.strftime('%Y'), Date.strftime('%m'))
@@ -118,12 +119,24 @@ def RetrieveData(Date, args):
     else:
         raise KeyError("The input time interval is not supported")
 
+    if os.path.exists(DirFileEnd):
+        try:
+            dest_test = gdal.Open(DirFileEnd)
+            if dest_test is None:
+                print("Corrupt of niet leesbaar TIFF → verwijderen")
+                os.remove(DirFileEnd)
+            else:
+                dest_test = None  # netjes sluiten
+        except: 
+            os.remove(DirFileEnd)    
+
+
     if not os.path.exists(DirFileEnd):
 
         try:
              
             if TimeCase == 'daily':
-                url = os.path.join("https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/final/ERA5/%s/" %Date.strftime('%Y'), filename2)
+                url = os.path.join("https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/final/rnl/%s/" %Date.strftime('%Y'), filename2)
             elif TimeCase == 'monthly':
                 url = os.path.join('https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/global/tifs/', filename2) 
             else:

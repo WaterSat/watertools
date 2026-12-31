@@ -223,9 +223,6 @@ def Collect_data(TilesHorizontal,TilesVertical,Date,output_folder, hdf_library):
     sizeY = int((TilesVertical[1] - TilesVertical[0] + 1) * 4800)
     DataTot = np.zeros((sizeY, sizeX))
 
-    # Load accounts
-    username, password = watertools.Functions.Random.Get_Username_PWD.GET('NASA')
-
     # Create the Lat and Long of the MODIS tile in meters
     for Vertical in range(int(TilesVertical[0]), int(TilesVertical[1])+1):
         Distance = 231.65635826395834 # resolution of a MODIS pixel in meter
@@ -353,7 +350,7 @@ def Collect_data(TilesHorizontal,TilesVertical,Date,output_folder, hdf_library):
                         proj = sds[idx].GetProjection()
 
                     data = sds[idx].ReadAsArray()
-                    countYdata = (TilesVertical[1] - TilesVertical[0] + 2) - countY
+                    countYdata = int((TilesVertical[1] - TilesVertical[0] + 2) - countY)
                     DataTot[int((countYdata - 1) * 4800):int(countYdata * 4800), int((countX - 1) * 4800):int(countX * 4800)]=data * 0.0001
                 del data
 

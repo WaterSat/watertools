@@ -3,13 +3,15 @@ import sys
 import os
 from watertools.Collect.ESACCI.DataAccess import DownloadData
 
-def main(Dir, latlim, lonlim, Waitbar = 1):
+def main(Dir, Startdate, Enddate, latlim, lonlim, Waitbar = 1):
     """
     This function downloads ESACCI daily data for a given variable, time
     interval, and spatial extent.
 
     Keyword arguments:
     Dir -- 'C:/file/to/path/'
+    Startdate -- 'yyyy-mm-dd'
+    Enddate -- 'yyyy-mm-dd'
     latlim -- [ymin, ymax]
     lonlim -- [xmin, xmax]
     Waitbar -- 1 (Default) Will print a waitbar
@@ -34,7 +36,7 @@ def main(Dir, latlim, lonlim, Waitbar = 1):
             WaitbarConsole.printWaitBar(amount, total_amount, prefix = 'Progress:', suffix = 'Complete', length = 50)
 
         # Download and process the data
-        DownloadData(output_folder, latlim, lonlim, Waitbar)
+        DownloadData(output_folder, Startdate, Enddate, latlim, lonlim, Waitbar)
 
         if Waitbar == 1:
             amount = 1

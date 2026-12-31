@@ -124,6 +124,18 @@ def RetrieveData(Date, args):
     # output filename
     ReffileName = os.path.join(output_folder, 'Albedo_MCD19A3D_-_daily_' + Date.strftime('%Y') + '.' + Date.strftime('%m') + '.' + Date.strftime('%d') + '.tif')
 
+    if os.path.exists(ReffileName):
+        try:
+            dest_test = gdal.Open(ReffileName)
+            if dest_test is None:
+                print("Corrupt of niet leesbaar TIFF → verwijderen")
+                os.remove(ReffileName)
+            else:
+                dest_test = None  # netjes sluiten
+        except: 
+            os.remove(ReffileName)    
+
+
     if not os.path.exists(ReffileName):
         
         # Collect the data from the MODIS webpage and returns the data and lat and long in meters of those tiles
@@ -184,7 +196,7 @@ def Collect_data(TilesHorizontal,TilesVertical,Date,output_folder, hdf_library):
             # Download the MODIS NDVI data
             #url = 'https://e4ftl01.cr.usgs.gov/MOTA/MCD19A3D.061/' + Date.strftime('%Y') + '.' + Date.strftime('%m') + '.' + Date.strftime('%d') + '/'
             url = 'https://ladsweb.modaps.eosdis.nasa.gov/archive/allData/61/MCD19A3D/%s/%03s/'%(int(Date.strftime('%Y')), Date.strftime('%j'))
-
+            print(url)
 		      # Reset the begin parameters for downloading
             downloaded = 0
             N=0

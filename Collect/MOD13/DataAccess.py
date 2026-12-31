@@ -120,7 +120,18 @@ def RetrieveData(Date, args):
     [output_folder, TilesVertical, TilesHorizontal, latlim, lonlim, hdf_library] = args
 
     NDVIfileName = os.path.join(output_folder, 'NDVI_MOD13Q1_-_16-daily_' + Date.strftime('%Y') + '.' + Date.strftime('%m') + '.' + Date.strftime('%d') + '.tif')
-
+        
+    if os.path.exists(NDVIfileName):
+        try:
+            dest_test = gdal.Open(NDVIfileName)
+            if dest_test is None:
+                print("Corrupt of niet leesbaar TIFF → verwijderen")
+                os.remove(NDVIfileName)
+            else:
+                dest_test = None  # netjes sluiten
+        except: 
+            os.remove(NDVIfileName)       
+ 
     if not os.path.exists(NDVIfileName):
         
         # Collect the data from the MODIS webpage and returns the data and lat and long in meters of those tiles
@@ -230,13 +241,13 @@ def Collect_data(TilesHorizontal,TilesVertical,Date,output_folder, hdf_library):
         for Horizontal in range(int(TilesHorizontal[0]), int(TilesHorizontal[1]) + 1):
             countX=int(Horizontal - TilesHorizontal[0] + 1)
 
-		      # Reset the begin parameters for downloading
+		    # Reset the begin parameters for downloading
             downloaded = 0
             N=0
 
             # Download the MODIS NDVI data
             #url = 'https://e4ftl01.cr.usgs.gov/MOLT/MOD13Q1.061/' + Date.strftime('%Y') + '.' + Date.strftime('%m') + '.' + Date.strftime('%d') + '/'
-            url = 'https://ladsweb.modaps.eosdis.nasa.gov/archive/allData/61/MOD13Q1/%s/%s/'%(int(Date.strftime('%Y')), Date.strftime('%j'))
+            url = 'https://ladsweb.modaps.eosdis.nasa.gov/archive/allData/61/MOD13Q1/%s/%03s/'%(int(Date.strftime('%Y')), Date.strftime('%j'))
             
 	         # Check the library given by user
             if hdf_library is not None:
@@ -300,6 +311,24 @@ def Collect_data(TilesHorizontal,TilesVertical,Date,output_folder, hdf_library):
                                             #print(head)
                                             print(url)
                                             r = requests.get(full_url, headers = head, stream=True, timeout = 2000)
+                                                                
+                                            # url = full_url
+                                            # username = "YOUR_EARTHDATA_USERNAME"
+                                            # password = "YOUR_EARTHDATA_PASSWORD"
+                                            
+                                            # with requests.get(
+                                            #     url,
+                                            #     auth=(username, password),
+                                            #     stream=True,
+                                            #     timeout=2000
+                                            # ) as r:
+                                            #     r.raise_for_status()
+                                            #     with open("file.dat", "wb") as f:
+                                            #         for chunk in r.iter_content(chunk_size=8192):
+                                            #             if chunk:
+                                            #                 f.write(chunk)
+                                                                
+                                 
                     
                                             #print(r.status_code)
                                             if r.status_code == 200:
@@ -362,7 +391,7 @@ def Collect_data(TilesHorizontal,TilesVertical,Date,output_folder, hdf_library):
 
                 proj='PROJCS["unnamed",GEOGCS["Unknown datum based upon the custom spheroid",DATUM["Not specified (based on custom spheroid)",SPHEROID["Custom spheroid",6371007.181,0]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]],PROJECTION["Sinusoidal"],PARAMETER["longitude_of_center",0],PARAMETER["false_easting",0],PARAMETER["false_northing",0],UNIT["Meter",1]]'
                 data=np.ones((4800,4800)) * (-3000)
-                countYdata=(TilesVertical[1] - TilesVertical[0] + 2) - countY
+                countYdata=int((TilesVertical[1] - TilesVertical[0] + 2) - countY)
                 DataTot[(countYdata - 1) * 4800:countYdata * 4800,(countX - 1) * 4800:countX * 4800] = data * 0.0001
 
     # Make geotiff file

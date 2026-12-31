@@ -7,7 +7,7 @@ from watertools.Collect.Globcover.DataAccess import DownloadData
 import sys
 
 
-def main(Dir, latlim, lonlim, Waitbar = 1):
+def main(Dir, latlim, lonlim, raw_tif_file_downloaded = None, Waitbar = 1):
     """
     Downloads Globcover data from http://due.esrin.esa.int/page_globcover.php
 
@@ -27,7 +27,7 @@ def main(Dir, latlim, lonlim, Waitbar = 1):
         WaitbarConsole.printWaitBar(amount, total_amount, prefix = 'Progress:', suffix = 'Complete', length = 50)
 
     # Download and process the data
-    DownloadData(Dir, latlim, lonlim)
+    DownloadData(Dir, latlim, lonlim, raw_tif_file_downloaded = raw_tif_file_downloaded)
 
     if Waitbar == 1:
         amount = 1

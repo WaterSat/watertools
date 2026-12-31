@@ -99,6 +99,17 @@ def DownloadData(input_folder, startdate, enddate, latlim, lonlim, Waitbar):
                 
                 filename_out = os.path.join(input_folder_VIIRS, "NPP_VIAES_L1_%s_H%02dM%02d.tif" %(date_datetime.strftime("%Y%m%d"), hour, minutes))
                 
+                if os.path.exists(filename_out):
+                    try:
+                        dest_test = gdal.Open(filename_out)
+                        if dest_test is None:
+                            print("Corrupt of niet leesbaar TIFF → verwijderen")
+                            os.remove(filename_out)
+                        else:
+                            dest_test = None  # netjes sluiten
+                    except: 
+                        os.remove(filename_out)   
+         
                 if not os.path.exists(filename_out):
                               
                     file_name_vnp = os.path.join(input_folder_VIIRS_RAW, file_vnp_hdf_ok)
@@ -169,12 +180,12 @@ def DownloadData(input_folder, startdate, enddate, latlim, lonlim, Waitbar):
                              options = gdal.RasterizeOptions(format='GTiff', outputSRS='EPSG:4326',  xRes=0.00375,  yRes=0.00375,  attribute='value', noData=-9999)
                              dest = gdal.Rasterize(destNameOrDestDS=tif_out, srcDS=vrt_out, options=options)
                                                         
-                             
-                             
+                                                          
                              #dest = gdal.Rasterize(tif_out, vrt_out, outputSRS = "EPSG:4326", xRes = 0.00375, yRes = -0.00375, attribute = "value", noData = -9999)
                             
                              LST = dest.GetRasterBand(1).ReadAsArray()
                              LST[LST==0] = np.nan
+                             LST[LST==-9999] = np.nan
                              
                              BUFFER = np.where(~np.isnan(LST), 1, 0)
                              BUFFER_ONE = RC.Create_Buffer(BUFFER, 1)
@@ -221,7 +232,7 @@ def Perform_Download_VIIRS(url, file_name_out):
 
     VIIRS_BEARER, passw = watertools.Functions.Random.Get_Username_PWD.GET('NASA_BEARER')
     head = {"Authorization": "Bearer %s" %VIIRS_BEARER}
-    print(head)
+    #print(head)
     print(url)
     r = requests.get(url, headers = head, stream=True, timeout = 2000)
     print(r.status_code)

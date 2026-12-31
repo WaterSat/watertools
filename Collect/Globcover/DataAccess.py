@@ -11,7 +11,7 @@ import shutil
 import numpy as np
 import requests
 
-def DownloadData(output_folder, latlim, lonlim):
+def DownloadData(output_folder, latlim, lonlim, raw_tif_file_downloaded = None):
     
     import watertools.General.data_conversions as DC 
     
@@ -34,28 +34,33 @@ def DownloadData(output_folder, latlim, lonlim):
     filename_out_tiff = os.path.join(output_folder_end, "LC_GLOBCOVER_V2.3.tif")   
 
     if not os.path.exists(filename_out_tiff):
-
-        # Define url where to download the globcover data
-        url = r"http://due.esrin.esa.int/files/Globcover2009_V2.3_Global_.zip"
         
-        # Create temp folder
-        output_folder_temp = os.path.join(output_folder, "GlobCover", "Landuse", "Temp")
-        if not os.path.exists(output_folder_temp):
-            os.makedirs(output_folder_temp)
-        
-        # define output layer
-        filename_out = os.path.join(output_folder_temp, "Globcover2009_V2.3_Global_.zip")
-        
-        # Download the data
-        with open(filename_out, 'wb') as f:
-            r = requests.get(url, verify = False)
-            f.write(r.content)      
-        
-        # Extract data
-        DC.Extract_Data(filename_out, output_folder_temp)
-        
-        # Define extracted tiff file
-        globcover_filename = os.path.join(output_folder_temp, "GLOBCOVER_L4_200901_200912_V2.3.tif")
+        if raw_tif_file_downloaded != None:
+            print("Use given TIFF")
+            globcover_filename = raw_tif_file_downloaded
+            
+        else:
+            # Define url where to download the globcover data
+            url = r"http://due.esrin.esa.int/files/Globcover2009_V2.3_Global_.zip"
+            
+            # Create temp folder
+            output_folder_temp = os.path.join(output_folder, "GlobCover", "Landuse", "Temp")
+            if not os.path.exists(output_folder_temp):
+                os.makedirs(output_folder_temp)
+            
+            # define output layer
+            filename_out = os.path.join(output_folder_temp, "Globcover2009_V2.3_Global_.zip")
+            
+            # Download the data
+            with open(filename_out, 'wb') as f:
+                r = requests.get(url, verify = False)
+                f.write(r.content)      
+            
+            # Extract data
+            DC.Extract_Data(filename_out, output_folder_temp)
+            
+            # Define extracted tiff file
+            globcover_filename = os.path.join(output_folder_temp, "GLOBCOVER_L4_200901_200912_V2.3.tif")
         
         # Open extract file
         dest = gdal.Open(globcover_filename)
