@@ -10,6 +10,8 @@ def main(Dir, Startdate, Enddate, latlim, lonlim, Waitbar = 1):
 
     Keyword arguments:
     Dir -- 'C:/file/to/path/'
+    Startdate -- 'yyyy-mm-dd'
+    Enddate -- 'yyyy-mm-dd'
     latlim -- [ymin, ymax]
     lonlim -- [xmin, xmax]
     Waitbar -- 1 (Default) Will print a waitbar

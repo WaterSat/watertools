@@ -12,9 +12,8 @@ import watertools.General.data_conversions as DC
 import watertools.General.raster_conversions as RC
 
 def DownloadData(Dir, Startdate, Enddate, latlim, lonlim, Waitbar):
+    
     """
-    This function downloads NLDAS Forcing data hourly, daily or monthly data
-
     Keyword arguments:
     Dir -- 'C:/file/to/path/'
     Startdate -- 'yyyy-mm-dd'
@@ -52,7 +51,7 @@ def DownloadData(Dir, Startdate, Enddate, latlim, lonlim, Waitbar):
                 os.makedirs(Dir_trash)
             
             # Define location of download
-            filename_out = os.path.join(Dir_trash, "ESACCI-LC-L4-LCCS-Map-300m-P1Y-%d-v2.0.7.zip" %d)
+            filename_out = os.path.join(Dir_trash, "ESACCI-LC-L4-LCCS-Map-300m-P1Y-%d-v2.0.7.zip" %year)
     
             # Download data
             with open(filename_out, 'wb') as local_file:
